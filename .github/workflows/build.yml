@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  tests:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -25,8 +25,15 @@ jobs:
         with:
           cache-read-only: false
 
-      - name: Tests et APK
-        run: ./gradlew --continue testDebugUnitTest assembleDebug assembleRelease -PbuildNumber=${{ github.run_number }}
+      # Kotlin compile dans le processus Gradle : les machines gratuites ont peu de mémoire.
+      - name: Tests
+        run: ./gradlew testDebugUnitTest -Pkotlin.compiler.execution.strategy=in-process
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exemple-psd
+          path: app/build/sample.psd
+          retention-days: 3
 
       - name: Rapport de tests
         if: failure()
@@ -35,6 +42,24 @@ jobs:
           name: rapport-tests
           path: app/build/reports/tests
           if-no-files-found: ignore
+
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: false
+
+      - name: Compiler les APK
+        run: ./gradlew assembleDebug assembleRelease -Pkotlin.compiler.execution.strategy=in-process -PbuildNumber=${{ github.run_number }}
 
       - name: Vérifier la signature et nommer les APK
         run: |
@@ -46,6 +71,21 @@ jobs:
             # Une autre signature empêcherait la mise à jour sans désinstallation.
             "$apksigner" verify --print-certs "$apk" | grep -q "$(cat signing/certificate.sha256)"
           done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: dist
+          retention-days: 3
+
+  publier:
+    needs: [tests, apk]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: dist
 
       - name: Publier la pré-release
         env:
@@ -67,17 +107,8 @@ jobs:
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
             --title "Calques 1.0.${{ github.run_number }}" --notes-file notes.md
 
-      - name: Transmettre les APK au test sur émulateur
-        uses: actions/upload-artifact@v4
-        with:
-          name: apk
-          path: |
-            dist/*-release.apk
-            app/build/sample.psd
-          retention-days: 3
-
   emulateur:
-    needs: build
+    needs: [tests, apk]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -85,8 +116,7 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: apk
-          path: apk
+          path: fichiers
 
       - name: Récupérer la version précédente
         env:
@@ -108,7 +138,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: .github/smoke.sh apk/dist/*-release.apk apk/app/build/sample.psd $(ls ancien/*.apk 2>/dev/null)
+          script: .github/smoke.sh fichiers/apk/*-release.apk fichiers/exemple-psd/sample.psd $(ls ancien/*.apk 2>/dev/null)
 
       - name: Captures d'écran
         if: always()
