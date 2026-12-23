@@ -1,0 +1,5 @@
+<data-extraction-rules>
+    <!-- Les projets dépassent vite la limite de la sauvegarde cloud ; ils suivent en transfert direct. -->
+    <cloud-backup><exclude domain="file" path="projects/" /></cloud-backup>
+    <device-transfer><include domain="file" path="." /></device-transfer>
+</data-extraction-rules>

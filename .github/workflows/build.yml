@@ -1,0 +1,68 @@
+# Ne pas renommer ni recréer ce fichier : le numéro de build repartirait de 1 et Android
+# refuserait d'installer les nouveaux APK par-dessus les anciens.
+name: Build
+
+on:
+  push:
+    branches: ["**"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: false
+
+      - name: Tests et APK
+        run: ./gradlew --continue testDebugUnitTest assembleDebug assembleRelease -PbuildNumber=${{ github.run_number }}
+
+      - name: Rapport de tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-tests
+          path: app/build/reports/tests
+          if-no-files-found: ignore
+
+      - name: Vérifier la signature et nommer les APK
+        run: |
+          mkdir dist
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          for type in release debug; do
+            apk="dist/Calques-${{ github.run_number }}-$type.apk"
+            cp "app/build/outputs/apk/$type/app-$type.apk" "$apk"
+            # Une autre signature empêcherait la mise à jour sans désinstallation.
+            "$apksigner" verify --print-certs "$apk" | grep -q "$(cat signing/certificate.sha256)"
+          done
+
+      - name: Publier la pré-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          {
+            echo "$MESSAGE"
+            echo
+            echo "---"
+            echo "- **release** : la version à installer au quotidien (rapide et légère)."
+            echo "- **debug** : « Calques bêta », s'installe à côté de l'autre, pour diagnostiquer un problème."
+            echo
+            echo "Chaque APK s'installe par-dessus le précédent du même type, sans perdre les projets."
+            echo
+            echo "Branche \`$GITHUB_REF_NAME\`, commit $GITHUB_SHA"
+          } > notes.md
+          gh release create "build-${{ github.run_number }}" dist/*.apk \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Calques 1.0.${{ github.run_number }}" --notes-file notes.md

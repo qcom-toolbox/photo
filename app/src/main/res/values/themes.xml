@@ -1,0 +1,14 @@
+<resources>
+    <color name="background">#0E1112</color>
+
+    <style name="Theme.Calques" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:colorAccent">#C8F169</item>
+    </style>
+
+    <style name="Theme.Calques.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.Calques</item>
+    </style>
+</resources>
