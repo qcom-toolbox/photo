@@ -103,9 +103,14 @@ jobs:
             echo
             echo "Branche \`$GITHUB_REF_NAME\`, commit $GITHUB_SHA"
           } > notes.md
-          gh release create "build-${{ github.run_number }}" dist/*.apk \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "Calques 1.0.${{ github.run_number }}" --notes-file notes.md
+          publish() {
+            gh release create "build-${{ github.run_number }}" dist/*.apk \
+              --repo "$GITHUB_REPOSITORY" --prerelease \
+              --title "Calques 1.0.${{ github.run_number }}" --notes-file notes.md "$@"
+          }
+          # GitHub refuse de créer une étiquette sur un commit dont les workflows diffèrent de la
+          # branche par défaut ; on publie alors sans la rattacher, le commit reste cité dans les notes.
+          publish --target "$GITHUB_SHA" || publish
 
   emulateur:
     needs: [tests, apk]

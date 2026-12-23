@@ -7,6 +7,7 @@ import java.io.IOException
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
+import java.nio.charset.Charset
 import java.util.zip.Inflater
 
 class PsdLayer(
@@ -196,7 +197,7 @@ class PsdReader(file: File) : AutoCloseable {
         buf.position(maskEnd)
         skip(buf.int)
         val nameLength = buf.get().toInt() and 0xFF
-        var name = String(bytes(nameLength), Charsets.ISO_8859_1)
+        var name = String(bytes(nameLength), MAC_ROMAN)
         skip((4 - (nameLength + 1) % 4) % 4)
 
         var section = 0
@@ -434,6 +435,10 @@ class PsdReader(file: File) : AutoCloseable {
     }
 
     private companion object {
+        /** Encodage des noms courts, dont l'identifiant diffère entre Android et la JVM. */
+        val MAC_ROMAN: Charset = listOf("x-MacRoman", "macintosh").firstNotNullOfOrNull {
+            runCatching { Charset.forName(it) }.getOrNull()
+        } ?: Charsets.ISO_8859_1
         const val MAX_PIXELS = 100_000_000L
         val SIGNATURES = setOf("8BIM", "8B64")
         val LONG_KEYS = setOf("LMsk", "Lr16", "Lr32", "Layr", "Mt16", "Mt32", "Mtrn", "Alph", "FMsk", "lnk2", "FEid", "FXid", "PxSD")
