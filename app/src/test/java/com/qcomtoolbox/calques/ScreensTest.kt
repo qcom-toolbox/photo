@@ -167,7 +167,11 @@ class ScreensTest {
             up(0); up(1)
         }
         rule.waitForIdle()
-        assertNotEquals("pincer zoome", zoom, state.viewport.zoom)
+        val zoomed = state.viewport.zoom
+        assertNotEquals("pincer zoome", zoom, zoomed)
+        rule.runOnUiThread { state.panel = Panel.CANVAS }
+        rule.waitForIdle()
+        assertEquals("ouvrir un panneau garde le zoom", zoomed, state.viewport.zoom, 0f)
     }
 
     @Test

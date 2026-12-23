@@ -57,6 +57,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -78,6 +79,7 @@ import com.qcomtoolbox.calques.ui.Pill
 import com.qcomtoolbox.calques.ui.ScrollingRow
 import com.qcomtoolbox.calques.ui.TextPrompt
 import com.qcomtoolbox.calques.ui.ToolButton
+import kotlinx.coroutines.delay
 
 /** Types proposés par le sélecteur de fichiers pour un SVG ; beaucoup de gestionnaires le déclarent mal. */
 val SVG_TYPES = arrayOf("image/svg+xml", "application/xml", "text/xml", "application/gzip", "application/octet-stream")
@@ -136,12 +138,17 @@ fun EditorScreen(state: EditorState, onClose: () -> Unit, onExport: (ExportOptio
             BottomArea(state)
         }
         if (state.busy) {
+            // Les opérations brèves, comme annuler, ne doivent pas faire clignoter l'écran.
+            val slow by produceState(false) {
+                delay(250)
+                value = true
+            }
             Box(
-                Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)).pointerInput(Unit) {
+                Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (slow) 0.35f else 0f)).pointerInput(Unit) {
                     awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }
                 },
                 contentAlignment = Alignment.Center,
-            ) { CircularProgressIndicator() }
+            ) { if (slow) CircularProgressIndicator() }
         }
     }
 

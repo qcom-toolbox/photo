@@ -19,6 +19,7 @@ class Viewport {
     private var docWidth = 0
     private var docHeight = 0
     private var fitPending = true
+    private var isManual = false
 
     fun toDoc(p: Offset) = (p - offset) / zoom
     fun toScreen(p: Offset) = p * zoom + offset
@@ -30,12 +31,18 @@ class Viewport {
 
     /** [area] est la partie de la vue non recouverte par l'interface. */
     fun layout(area: Rect, width: Int, height: Int) {
-        val changed = area != this.area || width != docWidth || height != docHeight
+        val resized = width != docWidth || height != docHeight
+        val previous = this.area
         this.area = area
         docWidth = width
         docHeight = height
-        if ((changed || fitPending) && area.width > 0 && area.height > 0 && width > 0) {
+        if (area.width <= 0 || area.height <= 0 || width <= 0) return
+        if (isManual && !resized && !fitPending) {
+            // L'ouverture d'un panneau ne doit pas annuler le zoom choisi par l'utilisateur.
+            offset += area.center - previous.center
+        } else if (resized || fitPending || area != previous) {
             fitPending = false
+            isManual = false
             zoom = fitZoom()
             offset = area.center - Offset(width * zoom / 2, height * zoom / 2)
         }
@@ -44,6 +51,7 @@ class Viewport {
     private fun fitZoom() = min(area.width / docWidth, area.height / docHeight)
 
     fun gesture(centroid: Offset, pan: Offset, scale: Float) {
+        isManual = true
         val fit = fitZoom()
         val next = (zoom * scale).coerceIn(fit * 0.3f, maxOf(fit * 40, 8f))
         val anchor = (centroid - offset) / zoom

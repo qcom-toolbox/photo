@@ -186,7 +186,7 @@ fun LabeledSlider(
             valueRange = range,
             modifier = Modifier.weight(1f).semantics { contentDescription = label },
             // Un réglage qui va du négatif au positif se remplit depuis son milieu.
-            track = { if (range.start < 0) SliderDefaults.CenteredTrack(it) else SliderDefaults.Track(it) },
+            track = { if (range.start < 0) CenteredTrack(value, range) else SliderDefaults.Track(it) },
         )
         Text(
             display(value),
@@ -204,6 +204,25 @@ fun LabeledSlider(
             style = MaterialTheme.typography.labelLarge,
             color = if (reset != null && value != reset) MaterialTheme.colorScheme.primary else LocalContentColor.current,
         )
+    }
+}
+
+@Composable
+private fun CenteredTrack(value: Float, range: ClosedFloatingPointRange<Float>) {
+    val active = MaterialTheme.colorScheme.primary
+    val inactive = MaterialTheme.colorScheme.secondaryContainer
+    Canvas(Modifier.fillMaxWidth().height(16.dp)) {
+        fun x(v: Float) = (v - range.start) / (range.endInclusive - range.start) * size.width
+        val radius = CornerRadius(size.height / 2)
+        // Même espace que la piste standard de part et d'autre de la poignée.
+        val gap = 8.dp.toPx()
+        val at = x(value.coerceIn(range))
+        val zero = x(0f)
+        if (at - gap > 0) drawRoundRect(inactive, Offset.Zero, Size(at - gap, size.height), radius)
+        if (at + gap < size.width) drawRoundRect(inactive, Offset(at + gap, 0f), Size(size.width - at - gap, size.height), radius)
+        val from = if (at > zero) zero else at + gap
+        val to = if (at > zero) at - gap else zero
+        if (to > from) drawRect(active, Offset(from, 0f), Size(to - from, size.height))
     }
 }
 
