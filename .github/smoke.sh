@@ -39,6 +39,8 @@ open_file() {
 }
 shot() { adb exec-out screencap -p > "smoke/$1.png"; }
 
+# Le lanceur de l'émulateur se bloque parfois au démarrage et son message couvrirait l'application.
+adb shell settings put global hide_error_dialogs 1
 adb logcat -c
 if [ -n "$old" ]; then
   echo "Installation de l'ancienne version : $old"
@@ -82,7 +84,7 @@ on_screen "Photo 1"
 shot 4-photo-importee
 
 adb logcat -d > smoke/logcat.txt
-if grep -A20 "FATAL EXCEPTION" smoke/logcat.txt; then
-  echo "::error::L'application a planté"
+if grep -A20 -E "FATAL EXCEPTION|ANR in $app" smoke/logcat.txt; then
+  echo "::error::L'application a planté ou s'est bloquée"
   exit 1
 fi
