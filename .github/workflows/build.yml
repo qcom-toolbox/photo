@@ -89,10 +89,10 @@ jobs:
       MESSAGE: ${{ github.event.head_commit.message }}
       HAS_KEY: ${{ secrets.SIGNING_KEY != '' }}
     steps:
-      - name: Refuser de publier avec la clé de développement
-        if: github.event.repository.private == false && env.HAS_KEY == 'false'
+      - name: Refuser de publier sans la clé de signature
+        if: env.HAS_KEY == 'false'
         run: |
-          echo "::error::Dépôt public sans secret SIGNING_KEY : voir docs/PUBLICATION.md"
+          echo "::error::Secret SIGNING_KEY absent : voir docs/PUBLICATION.md"
           exit 1
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
@@ -112,10 +112,10 @@ jobs:
       MESSAGE: ${{ github.event.head_commit.message }}
       HAS_KEY: ${{ secrets.SIGNING_KEY != '' }}
     steps:
-      - name: Refuser de publier avec la clé de développement
-        if: github.event.repository.private == false && env.HAS_KEY == 'false'
+      - name: Refuser de publier sans la clé de signature
+        if: env.HAS_KEY == 'false'
         run: |
-          echo "::error::Dépôt public sans secret SIGNING_KEY : voir docs/PUBLICATION.md"
+          echo "::error::Secret SIGNING_KEY absent : voir docs/PUBLICATION.md"
           exit 1
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4

@@ -83,31 +83,6 @@ open_file "$(media_id exemple.png)" image/png
 on_screen "Photo 1"
 shot 4-photo-importee
 
-# Tant que l'APK porte la clé de développement, on vérifie avec une clé jetable que le passage à une
-# clé privée (docs/PUBLICATION.md) se fera sans désinstaller ni perdre les projets.
-tools=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
-dev=$(cat signing/certificate.sha256)
-if "${tools}apksigner" verify --min-sdk-version 29 --print-certs "$new" | grep -qF "$dev"; then
-  echo "Mise à jour avec changement de clé"
-  tmp=$(mktemp -d)
-  keytool -genkeypair -storetype PKCS12 -keystore "$tmp/new.p12" -storepass calques-release -alias calques \
-    -keyalg RSA -keysize 2048 -validity 100 -dname "CN=Essai"
-  "${tools}apksigner" rotate --out "$tmp/lineage" \
-    --old-signer --ks signing/calques.p12 --ks-pass pass:calques-shared --set-installed-data true --set-rollback false \
-    --new-signer --ks "$tmp/new.p12" --ks-pass pass:calques-release
-  "${tools}apksigner" sign --ks "$tmp/new.p12" --ks-pass pass:calques-release --lineage "$tmp/lineage" \
-    --rotation-min-sdk-version 28 --min-sdk-version 29 --v1-signing-enabled false --v2-signing-enabled false \
-    --v4-signing-enabled false --out "$tmp/rotated.apk" "$new"
-  adb install -r "$tmp/rotated.apk"
-  # L'ancienne clé, publique, ne doit plus pouvoir remplacer l'application.
-  if adb install -r "$new"; then
-    echo "::error::L'ancienne clé est encore acceptée après le changement"; exit 1
-  fi
-  adb shell am start -W -n $app/.MainActivity
-  on_screen "2 projets"
-  shot 5-nouvelle-cle
-fi
-
 adb logcat -d > smoke/logcat.txt
 if grep -A20 -E "FATAL EXCEPTION|ANR in $app" smoke/logcat.txt; then
   echo "::error::L'application a planté ou s'est bloquée"

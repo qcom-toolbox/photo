@@ -1,18 +1,14 @@
 # Publier Calques
 
-## Avant de rendre le dépôt public (une seule fois)
+## Clé de signature
 
-La clé `signing/calques.p12` est dans l'historique Git : une fois le dépôt public, tout le monde l'aura.
-La CI sait passer à une clé privée **sans désinstaller l'application**, grâce à la rotation de clé d'Android.
+Les APK sont signés par la CI avec le secret de dépôt `SIGNING_KEY` : un fichier PKCS12 en base64, alias
+`calques`, mot de passe `calques-release`. Sans ce secret, rien n'est publié.
 
-1. *Settings → Secrets and variables → Actions → Repository secrets → New repository secret*
-   (pas un secret d'environnement : le workflow ne le verrait pas)
-2. Nom : `SIGNING_KEY`. Valeur : le contenu du fichier `SIGNING_KEY.txt`.
-3. Conservez une copie de ce fichier en lieu sûr. Perdu, plus aucune mise à jour ne sera possible.
-4. Lancez un build, installez son APK sur vos appareils, puis rendez le dépôt public.
-
-Une fois un APK signé avec cette clé installé, ne supprimez plus le secret : Android refuserait les APK suivants.
-Par sécurité, la CI refuse de publier depuis un dépôt public sans ce secret.
+- Conservez une copie de la clé en lieu sûr. Perdue, plus aucune mise à jour ne sera possible.
+- Ne la mettez jamais dans le dépôt.
+- `signing/calques.lineage` ne contient que des certificats publics. Il permet aux toutes premières
+  installations, signées avec une clé abandonnée, de se mettre à jour.
 
 ## Publier une version stable
 

@@ -10,6 +10,3 @@ L'empreinte SHA-256 du certificat des versions publiques se trouve dans `signing
 ```sh
 apksigner verify --print-certs Calques.apk
 ```
-
-`signing/calques.p12` est une clé de développement volontairement publique. Elle n'autorise pas à mettre à jour
-une version publique.

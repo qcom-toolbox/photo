@@ -25,28 +25,17 @@ android {
         versionName = if (isStable) appVersion else "$appVersion-build.$buildNumber"
     }
 
-    signingConfigs {
-        // Clé de développement. Les APK publics sont re-signés par la CI, voir docs/PUBLICATION.md.
-        create("shared") {
-            storeFile = rootProject.file("signing/calques.p12")
-            storeType = "PKCS12"
-            storePassword = "calques-shared"
-            keyAlias = "calques"
-            keyPassword = "calques-shared"
-        }
-    }
-
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
-            signingConfig = signingConfigs.getByName("shared")
         }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("shared")
+            // Clé de débogage locale ; la CI re-signe avec la vraie clé, voir docs/PUBLICATION.md.
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 
