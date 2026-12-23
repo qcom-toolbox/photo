@@ -1,0 +1,62 @@
+Polices incluses dans Calques, issues de Google Fonts (https://fonts.google.com).
+Chacune reste soumise à sa licence d'origine, dont le texte complet se trouve à l'adresse indiquée.
+
+Abril Fatface
+  Copyright (c) 2011, Copyright (c) 2011, TypeTogether (www.type-together.com), with Reserved Font Names "Abril" and "Abril Fatface"
+  
+  http://scripts.sil.org/OFL
+
+Anton
+  Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
+  
+  https://scripts.sil.org/OFL
+
+Bangers
+  Copyright 2010 The Bangers Project Authors (https://github.com/googlefonts/bangers)
+  
+  https://scripts.sil.org/OFL
+
+Bebas Neue
+  Copyright 2019 The Bebas Neue Project Authors (https://github.com/dharmatype/Bebas-Neue)
+  
+  http://scripts.sil.org/OFL
+
+Caveat
+  Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
+  
+  http://scripts.sil.org/OFL
+
+Lobster
+  Copyright 2010 The Lobster Project Authors (https://github.com/impallari/The-Lobster-Font), with Reserved Font Name "Lobster".
+  
+  http://scripts.sil.org/OFL
+
+Montserrat Thin
+  Copyright 2011 The Montserrat Project Authors (https://github.com/JulietaUla/Montserrat)
+  
+  https://openfontlicense.org
+
+Outfit Thin SemiBold
+  Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)
+  
+  https://scripts.sil.org/OFL
+
+Pacifico
+  Copyright 2018 The Pacifico Project Authors (https://github.com/googlefonts/Pacifico)
+  
+  http://scripts.sil.org/OFL
+
+Permanent Marker
+  Copyright (c) 2010 by Font Diner, Inc. All rights reserved.
+  
+  http://www.apache.org/licenses/LICENSE-2.0
+
+Playfair Display
+  Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display), with Reserved Font Name "Playfair Display".
+  
+  http://scripts.sil.org/OFL
+
+Press Start 2P
+  Copyright 2012 The Press Start 2P Project Authors (cody@zone38.net), with Reserved Font Name "Press Start 2P"
+  
+  http://scripts.sil.org/OFL

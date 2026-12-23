@@ -38,6 +38,9 @@ Chaque push produit une [pré-release](../../releases) avec deux APK :
 Un nouvel APK s'installe par-dessus l'ancien du même type sans rien perdre : la signature est fixe et le
 numéro de version suit celui de la CI.
 
+La CI installe aussi chaque APK release sur un émulateur, par-dessus la version précédente, et vérifie
+qu'un projet existant est toujours là (`.github/smoke.sh`).
+
 ### Signature
 
 La clé `signing/calques.p12` et son mot de passe sont versionnés pour que tout fonctionne sans secret à
@@ -58,4 +61,5 @@ lui, il faudrait désinstaller l'application pour la mettre à jour.
 - `image/` : pinceaux, lasso, baguette
 - `editor/`, `home/`, `ui/` : interface Compose
 
-Les polices incluses viennent de Google Fonts, sous licence SIL OFL (Apache 2.0 pour Permanent Marker).
+Les polices incluses viennent de Google Fonts, sous licence SIL OFL (Apache 2.0 pour Permanent Marker) ;
+détail dans `app/src/main/assets/licences-polices.txt`.
