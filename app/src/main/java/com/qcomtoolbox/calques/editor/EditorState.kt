@@ -376,6 +376,12 @@ class EditorState(
         if (ordered.size == d.layers.size) d.copy(layers = ordered) else d
     }
 
+    /** Place le calque à l'index [to] (0 = tout en bas), sans clore l'étape d'historique. */
+    fun moveLive(id: String, to: Int) = live { d ->
+        val layer = d.layer(id) ?: return@live d
+        d.copy(layers = d.layers.filter { it.id != id }.toMutableList().apply { add(to, layer) })
+    }
+
     fun fit(id: String, fit: Fit) = editLayer(id) { layer ->
         val t = layer.transform
         if (fit == Fit.RESET) return@editLayer layer.copy(transform = t.copy(rotation = 0f, scaleY = t.scaleX, flipH = false, flipV = false))

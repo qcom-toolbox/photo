@@ -15,8 +15,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.CropPortrait
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DriveFileRenameOutline
 import androidx.compose.material.icons.rounded.FileOpen
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material3.AlertDialog
@@ -77,9 +78,9 @@ import com.qcomtoolbox.calques.ui.ScrollingRow
 import com.qcomtoolbox.calques.ui.TextPrompt
 import com.qcomtoolbox.calques.ui.dashedBorder
 import com.qcomtoolbox.calques.ui.rememberCheckerboard
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /** Actions de l'accueil, séparées du modèle pour pouvoir tester l'écran seul. */
 class HomeActions(
@@ -111,6 +112,7 @@ fun HomeScreen(model: MainViewModel) {
 
 @Composable
 fun HomeContent(projects: List<ProjectMeta>?, busy: Boolean, actions: HomeActions) {
+    var about by remember { mutableStateOf(false) }
     var creating by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<ProjectMeta?>(null) }
     var deleting by remember { mutableStateOf<ProjectMeta?>(null) }
@@ -124,7 +126,7 @@ fun HomeContent(projects: List<ProjectMeta>?, busy: Boolean, actions: HomeAction
             verticalItemSpacing = 14.dp,
             modifier = Modifier.fillMaxSize(),
         ) {
-            item(span = StaggeredGridItemSpan.FullLine) { Header(projects?.size ?: 0) }
+            item(span = StaggeredGridItemSpan.FullLine) { Header(projects?.size ?: 0) { about = true } }
             if (projects != null && projects.isEmpty()) {
                 item(span = StaggeredGridItemSpan.FullLine) { EmptyGallery(actions) }
             }
@@ -147,6 +149,7 @@ fun HomeContent(projects: List<ProjectMeta>?, busy: Boolean, actions: HomeAction
         }
     }
 
+    if (about) AboutDialog { about = false }
     if (creating) NewProjectSheet(actions) { creating = false }
     renaming?.let { meta ->
         TextPrompt("Renommer le projet", meta.name, onDismiss = { renaming = null }) {
@@ -171,16 +174,19 @@ fun HomeContent(projects: List<ProjectMeta>?, busy: Boolean, actions: HomeAction
 }
 
 @Composable
-private fun Header(count: Int) {
-    Column(Modifier.padding(start = 4.dp, bottom = 8.dp, top = 8.dp)) {
-        Text("Calques", style = MaterialTheme.typography.headlineLarge)
-        if (count > 0) {
-            Text(
-                if (count == 1) "1 projet" else "$count projets",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+private fun Header(count: Int, onAbout: () -> Unit) {
+    Row(Modifier.padding(start = 4.dp, bottom = 8.dp, top = 8.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text("Calques", style = MaterialTheme.typography.headlineLarge)
+            if (count > 0) {
+                Text(
+                    if (count == 1) "1 projet" else "$count projets",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
+        IconButton(onAbout) { Icon(Icons.Rounded.Info, "À propos", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 

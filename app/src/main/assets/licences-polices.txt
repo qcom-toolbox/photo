@@ -1,5 +1,5 @@
 Polices incluses dans Calques, issues de Google Fonts (https://fonts.google.com).
-Chacune reste soumise à sa licence d'origine, dont le texte complet se trouve à l'adresse indiquée.
+Chacune reste soumise à sa licence d'origine, dont le texte complet se trouve plus bas.
 
 Abril Fatface
   Copyright (c) 2011, Copyright (c) 2011, TypeTogether (www.type-together.com), with Reserved Font Names "Abril" and "Abril Fatface"

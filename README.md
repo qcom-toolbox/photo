@@ -1,13 +1,25 @@
+<p align="center"><img src="fastlane/metadata/android/fr-FR/images/icon.png" width="96" alt=""></p>
+
 # Calques
 
-Éditeur de photos par calques pour Android (10 et plus), dans l'esprit de PhotoLayers, avec en plus
-le texte, le dessin, les images vectorielles, le format PSD et une galerie de projets.
+Éditeur de photos par calques pour Android 10 et plus : photos, texte, dessin, SVG et PSD.
+Libre, sans publicité, sans connexion à Internet.
+
+**[Télécharger l'APK](../../releases)** · [Nouveautés](CHANGELOG.md) · [Confidentialité](PRIVACY.md) · [Contribuer](CONTRIBUTING.md)
+
+<p align="center">
+  <img src="fastlane/metadata/android/fr-FR/images/phoneScreenshots/1.png" width="24%" alt="Galerie de projets">
+  <img src="fastlane/metadata/android/fr-FR/images/phoneScreenshots/2.png" width="24%" alt="Éditeur">
+  <img src="fastlane/metadata/android/fr-FR/images/phoneScreenshots/3.png" width="24%" alt="Réglages du texte">
+  <img src="fastlane/metadata/android/fr-FR/images/phoneScreenshots/4.png" width="24%" alt="Dessin">
+</p>
 
 ## Fonctions
 
 - **Galerie de projets** : sauvegarde automatique, miniatures, renommer, dupliquer, supprimer.
 - **Calques** : photos, textes, dessins, formes, SVG. Ordre, visibilité, verrouillage, opacité,
   17 modes de fusion, fusion vers le bas. Annuler / rétablir.
+  Dans la barre de gauche, un appui long puis un glissement change la hauteur d'un calque.
 - **Gestes** : déplacer, pincer, tourner, étirer, avec aimantation au centre, aux bords et à 45°.
 - **Détourage** : gomme, baguette magique, lasso garder / enlever, et restauration même après coup.
 - **Texte** : 12 polices incluses, import TTF/OTF, contour, fond, espacements, gras, italique.
@@ -28,25 +40,15 @@ Photoshop sont ignorés.
 
 ## Versions
 
-Chaque push produit une [pré-release](../../releases) avec deux APK :
+- **Stable** (`Calques-X.Y.Z.apk`) : à préférer, publiée dans les [releases](../../releases).
+- **Pré-release** (`build-N`), à chaque push : `release` est la version normale, `debug` est « Calques bêta »,
+  installable à côté.
 
-| APK | Usage |
-| --- | --- |
-| `Calques-N-release.apk` | version normale |
-| `Calques-N-debug.apk` | « Calques bêta », installable à côté |
+Un nouvel APK s'installe par-dessus l'ancien du même type sans rien perdre. La CI le vérifie sur un
+émulateur (`.github/smoke.sh`).
 
-Un nouvel APK s'installe par-dessus l'ancien du même type sans rien perdre : la signature est fixe et le
-numéro de version suit celui de la CI.
-
-La CI installe aussi chaque APK release sur un émulateur, par-dessus la version précédente, et vérifie
-qu'un projet existant est toujours là (`.github/smoke.sh`).
-
-### Signature
-
-La clé `signing/calques.p12` et son mot de passe sont versionnés pour que tout fonctionne sans secret à
-configurer. **Gardez ce dépôt privé** : quiconque possède la clé peut signer un APK accepté comme une mise
-à jour. Pour une publication sur le Play Store, utilisez une autre clé. Ne supprimez pas ce fichier : sans
-lui, il faudrait désinstaller l'application pour la mettre à jour.
+Publication et clé de signature : [docs/PUBLICATION.md](docs/PUBLICATION.md).
+Vérifier un APK : [SECURITY.md](SECURITY.md).
 
 ## Développement
 
@@ -63,3 +65,9 @@ lui, il faudrait désinstaller l'application pour la mettre à jour.
 
 Les polices incluses viennent de Google Fonts, sous licence SIL OFL (Apache 2.0 pour Permanent Marker) ;
 détail dans `app/src/main/assets/licences-polices.txt`.
+
+## Licence
+
+[MIT](LICENSE). Les composants et polices tiers gardent leur propre licence, consultable dans l'application.
+
+Projet indépendant, sans lien avec PhotoLayers ni Adobe.

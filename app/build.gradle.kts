@@ -9,6 +9,8 @@ plugins {
 
 // Le numéro de build vient de la CI et ne fait qu'augmenter : c'est ce qui permet
 // à Android d'installer chaque nouvel APK par-dessus le précédent.
+val appVersion: String = providers.gradleProperty("appVersion").get()
+val isStable = providers.gradleProperty("stable").isPresent
 val buildNumber = providers.gradleProperty("buildNumber").orNull?.toInt() ?: 1
 
 android {
@@ -20,12 +22,11 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = buildNumber
-        versionName = "1.0.$buildNumber"
+        versionName = if (isStable) appVersion else "$appVersion-build.$buildNumber"
     }
 
     signingConfigs {
-        // Clé fixe versionnée dans le dépôt : toutes les machines signent à l'identique.
-        // Voir README, section « Signature ».
+        // Clé de développement. Les APK publics sont re-signés par la CI, voir docs/PUBLICATION.md.
         create("shared") {
             storeFile = rootProject.file("signing/calques.p12")
             storeType = "PKCS12"

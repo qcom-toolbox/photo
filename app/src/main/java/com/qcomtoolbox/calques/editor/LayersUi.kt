@@ -5,7 +5,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,13 +36,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -49,9 +54,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -72,31 +81,148 @@ private fun LayerThumbnail(state: EditorState, layer: Layer, modifier: Modifier 
     }
 }
 
-/** Colonne de vignettes flottante, du calque le plus haut au plus bas. */
+private val RAIL_ITEM = 46.dp
+private val RAIL_GAP = 5.dp
+
+/**
+ * Colonne de vignettes flottante, du calque le plus haut au plus bas. Un appui long puis un
+ * glissement change la hauteur du calque ; la toile suit en direct.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LayerRail(state: EditorState, onOpenSheet: () -> Unit, modifier: Modifier = Modifier) {
+    val density = LocalDensity.current
+    val stepPx = with(density) { (RAIL_ITEM + RAIL_GAP).toPx() }
+    val scrollPx = with(density) { 5.dp.toPx() }
+    val list = rememberLazyListState()
+    val haptics = LocalHapticFeedback.current
+    var dragged by remember { mutableStateOf<String?>(null) }
+    var shift by remember { mutableFloatStateOf(0f) }
+    var edge by remember { mutableIntStateOf(0) }
+
+    /** Échange le calque avec ses voisins dès que le doigt a dépassé la moitié d'une vignette. */
+    fun settle(id: String) {
+        val layers = state.doc.layers
+        // Positions à l'écran : la liste est affichée à l'envers du document.
+        val from = layers.asReversed().indexOfFirst { it.id == id }
+        val visible = list.layoutInfo.visibleItemsInfo
+        if (from < 0 || visible.isEmpty()) return
+        // Une vignette sortie de la zone visible serait détruite, et le geste interrompu.
+        val to = (from + (shift / stepPx).roundToInt()).coerceIn(visible.first().index, visible.last().index)
+        if (to == from) return
+        // Sans cela, la liste suivrait le calque déplacé au lieu de rester en place.
+        list.requestScrollToItem(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset)
+        state.moveLive(id, layers.lastIndex - to)
+        shift -= (to - from) * stepPx
+        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+    }
+
+    /** -1 ou 1 quand le calque tenu dépasse le haut ou le bas de la barre, sinon 0. */
+    fun edgeOf(id: String): Int {
+        val info = list.layoutInfo
+        val first = info.visibleItemsInfo.firstOrNull() ?: return 0
+        // Calculé d'après le rang, car la mise en page peut dater d'avant le dernier échange.
+        val index = state.doc.layers.asReversed().indexOfFirst { it.id == id }
+        val top = first.offset + (index - first.index) * stepPx + shift
+        return when {
+            top < info.viewportStartOffset -> -1
+            top + first.size > info.viewportEndOffset - info.afterContentPadding -> 1
+            else -> 0
+        }
+    }
+
+    // Au bord, la liste défile pour atteindre les calques hors de vue, jusqu'au bout.
+    LaunchedEffect(dragged, edge) {
+        val id = dragged ?: return@LaunchedEffect
+        while (edge != 0) {
+            withFrameNanos { }
+            val scrolled = list.scrollBy(edge * scrollPx)
+            if (scrolled == 0f) break
+            shift += scrolled
+            settle(id)
+        }
+    }
+
     LazyColumn(
         modifier
             .clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f)),
-        contentPadding = PaddingValues(5.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp),
+        state = list,
+        contentPadding = PaddingValues(RAIL_GAP),
+        verticalArrangement = Arrangement.spacedBy(RAIL_GAP),
+        userScrollEnabled = dragged == null,
     ) {
         items(state.doc.layers.asReversed(), key = { it.id }) { layer ->
             val selected = layer.id == state.selectedId
-            LayerThumbnail(
-                state, layer,
-                Modifier
-                    .animateItem()
-                    .size(46.dp)
-                    .border(2.dp, if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(10.dp))
-                    .combinedClickable(
-                        onClick = { if (selected) onOpenSheet() else state.select(layer.id) },
-                        onLongClick = onOpenSheet,
-                    )
-                    .semantics { contentDescription = layer.name },
-            )
+            val isDragged = dragged == layer.id
+            Box(
+                if (isDragged) {
+                    Modifier.zIndex(1f).graphicsLayer {
+                        translationY = shift
+                        scaleX = 1.12f
+                        scaleY = 1.12f
+                    }
+                } else {
+                    Modifier.animateItem()
+                },
+            ) {
+                LayerThumbnail(
+                    state, layer,
+                    Modifier
+                        .size(RAIL_ITEM)
+                        .border(2.dp, if (selected || isDragged) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(10.dp))
+                        // Retient le toucher après un appui long, pour qu'il ne compte pas comme un clic.
+                        .combinedClickable(
+                            onClick = { if (selected) onOpenSheet() else state.select(layer.id) },
+                            onLongClick = {},
+                            hapticFeedbackEnabled = false,
+                        )
+                        // En dernier, pour recevoir les mouvements avant le clic, qui les consomme.
+                        .pointerInput(layer.id) {
+                            var moved = false
+                            fun drop() {
+                                state.endLive()
+                                dragged = null
+                                shift = 0f
+                                edge = 0
+                            }
+                            detectDragGesturesAfterLongPress(
+                                onDragStart = {
+                                    state.endLive()
+                                    moved = false
+                                    shift = 0f
+                                    dragged = layer.id
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                },
+                                onDragEnd = {
+                                    drop()
+                                    if (!moved) onOpenSheet()
+                                },
+                                onDragCancel = ::drop,
+                            ) { change, amount ->
+                                change.consume()
+                                moved = true
+                                shift += amount.y
+                                settle(layer.id)
+                                edge = edgeOf(layer.id)
+                            }
+                        }
+                        .semantics {
+                            contentDescription = layer.name
+                            fun move(by: Int): Boolean {
+                                val at = state.doc.layers.indexOfFirst { it.id == layer.id }
+                                if (at + by !in state.doc.layers.indices) return false
+                                state.moveLive(layer.id, at + by)
+                                state.endLive()
+                                return true
+                            }
+                            customActions = listOf(
+                                CustomAccessibilityAction("Monter d'un niveau") { move(1) },
+                                CustomAccessibilityAction("Descendre d'un niveau") { move(-1) },
+                            )
+                        },
+                )
+            }
         }
     }
 }

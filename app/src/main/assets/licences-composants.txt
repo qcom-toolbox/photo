@@ -1,0 +1,9 @@
+Calques est distribué sous licence MIT.
+
+Composants tiers, tous sous licence Apache 2.0 (texte complet plus bas) :
+
+AndroidSVG, Copyright Paul LeBeau, Cave Rock Software Ltd.
+
+AndroidX, Jetpack Compose et icônes Material, Copyright The Android Open Source Project.
+
+Kotlin, kotlinx.coroutines et kotlinx.serialization, Copyright JetBrains s.r.o. et contributeurs.

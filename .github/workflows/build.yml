@@ -5,12 +5,17 @@ name: Build
 on:
   push:
     branches: ["**"]
+  pull_request:
+  # Bouton « Run workflow » : publie la version stable appVersion.
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   tests:
+    # Les branches du dépôt sont déjà testées au push ; ceci ne sert qu'aux contributions externes.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -44,6 +49,7 @@ jobs:
           if-no-files-found: ignore
 
   apk:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -59,18 +65,12 @@ jobs:
           cache-read-only: false
 
       - name: Compiler les APK
-        run: ./gradlew assembleDebug assembleRelease -Pkotlin.compiler.execution.strategy=in-process -PbuildNumber=${{ github.run_number }}
+        run: ./gradlew assembleDebug assembleRelease -Pkotlin.compiler.execution.strategy=in-process -PbuildNumber=${{ github.run_number }} ${{ github.event_name == 'workflow_dispatch' && '-Pstable' || '' }}
 
-      - name: Vérifier la signature et nommer les APK
-        run: |
-          mkdir dist
-          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
-          for type in release debug; do
-            apk="dist/Calques-${{ github.run_number }}-$type.apk"
-            cp "app/build/outputs/apk/$type/app-$type.apk" "$apk"
-            # Une autre signature empêcherait la mise à jour sans désinstallation.
-            "$apksigner" verify --print-certs "$apk" | grep -q "$(cat signing/certificate.sha256)"
-          done
+      - name: Signer et vérifier la signature
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: .github/sign.sh ${{ github.run_number }}
 
       - uses: actions/upload-artifact@v4
         with:
@@ -80,40 +80,53 @@ jobs:
 
   publier:
     needs: [tests, apk]
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MESSAGE: ${{ github.event.head_commit.message }}
+      HAS_KEY: ${{ secrets.SIGNING_KEY != '' }}
     steps:
+      - name: Refuser de publier avec la clé de développement
+        if: github.event.repository.private == false && env.HAS_KEY == 'false'
+        run: |
+          echo "::error::Dépôt public sans secret SIGNING_KEY : voir docs/PUBLICATION.md"
+          exit 1
+      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
         with:
           name: apk
           path: dist
+      - run: .github/publish.sh pre
 
-      - name: Publier la pré-release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          MESSAGE: ${{ github.event.head_commit.message }}
+  publier-stable:
+    needs: [tests, apk, emulateur]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MESSAGE: ${{ github.event.head_commit.message }}
+      HAS_KEY: ${{ secrets.SIGNING_KEY != '' }}
+    steps:
+      - name: Refuser de publier avec la clé de développement
+        if: github.event.repository.private == false && env.HAS_KEY == 'false'
         run: |
-          {
-            echo "$MESSAGE"
-            echo
-            echo "---"
-            echo "- **release** : la version à installer au quotidien (rapide et légère)."
-            echo "- **debug** : « Calques bêta », s'installe à côté de l'autre, pour diagnostiquer un problème."
-            echo
-            echo "Chaque APK s'installe par-dessus le précédent du même type, sans perdre les projets."
-            echo
-            echo "Branche \`$GITHUB_REF_NAME\`, commit $GITHUB_SHA"
-          } > notes.md
-          publish() {
-            gh release create "build-${{ github.run_number }}" dist/*.apk \
-              --repo "$GITHUB_REPOSITORY" --prerelease \
-              --title "Calques 1.0.${{ github.run_number }}" --notes-file notes.md "$@"
-          }
-          # GitHub refuse de créer une étiquette sur un commit dont les workflows diffèrent de la
-          # branche par défaut ; on publie alors sans la rattacher, le commit reste cité dans les notes.
-          publish --target "$GITHUB_SHA" || publish
+          echo "::error::Dépôt public sans secret SIGNING_KEY : voir docs/PUBLICATION.md"
+          exit 1
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: dist
+      - run: .github/publish.sh stable
 
   emulateur:
     needs: [tests, apk]
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

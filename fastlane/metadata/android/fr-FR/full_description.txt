@@ -1,0 +1,22 @@
+Calques est un éditeur de photos par calques, libre, sans publicité et sans connexion à Internet.
+
+SUPERPOSEZ
+• Photos, textes, dessins, formes et images vectorielles SVG
+• Déplacez, tournez et étirez au doigt, avec des repères d'alignement
+• Opacité, ombres, réglages de couleur et 17 modes de fusion
+
+DÉTOUREZ
+• Gomme, baguette magique et lasso
+• Restaurez une zone effacée à tout moment
+
+ÉCRIVEZ ET DESSINEZ
+• 12 polices incluses, import de vos propres polices
+• Pinceau, surligneur, néon, flèches, remplissage
+
+RÉUTILISEZ
+• Import et export PSD avec les calques
+• Export PNG, JPEG et WebP
+• Tous vos projets dans une galerie, sauvegardés automatiquement
+
+VIE PRIVÉE
+L'application n'a pas l'autorisation d'accéder à Internet. Vos images restent sur votre téléphone.

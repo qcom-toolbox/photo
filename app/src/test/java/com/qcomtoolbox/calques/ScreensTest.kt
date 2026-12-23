@@ -182,4 +182,65 @@ class ScreensTest {
         show { EditorScreen(state, {}, { _, _ -> }) }
         capture("editeur-vide")
     }
+
+    private fun railDrag(name: String, dy: Float) {
+        rule.onNodeWithContentDescription(name).performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            repeat(12) { moveBy(androidx.compose.ui.geometry.Offset(0f, dy / 12)) }
+        }
+    }
+
+    @Test
+    fun `barre laterale change la hauteur des calques`() {
+        val state = editor()
+        show { EditorScreen(state, {}, { _, _ -> }) }
+        rule.waitForIdle()
+        fun names() = state.doc.layers.map { it.name }
+        assertEquals(listOf("Photo", "Étoile", "Vecteur", "Titre"), names())
+
+        // Deux vignettes plus bas : 2 x 51 dp, a 2 px par dp.
+        railDrag("Titre", 204f)
+        assertEquals("la toile suit pendant le geste", listOf("Photo", "Titre", "Étoile", "Vecteur"), names())
+        capture("barre-glissement")
+        rule.onNodeWithContentDescription("Titre").performTouchInput { up() }
+        rule.waitForIdle()
+        assertEquals(listOf("Photo", "Titre", "Étoile", "Vecteur"), names())
+
+        railDrag("Photo", -600f)
+        rule.onNodeWithContentDescription("Photo").performTouchInput { up() }
+        rule.waitForIdle()
+        assertEquals("s'arrete au sommet", listOf("Titre", "Étoile", "Vecteur", "Photo"), names())
+
+        rule.runOnUiThread { state.undo() }
+        rule.waitForIdle()
+        assertEquals("un geste = une annulation", listOf("Photo", "Titre", "Étoile", "Vecteur"), names())
+
+        rule.onNodeWithContentDescription("Étoile").performClick()
+        rule.waitForIdle()
+        assertEquals("Étoile", state.selected!!.name)
+    }
+
+    @Test
+    fun `barre laterale defile pour atteindre un calque hors de vue`() {
+        val state = editor()
+        rule.runOnUiThread { repeat(12) { state.duplicate(state.doc.layers.first().id) } }
+        show { EditorScreen(state, {}, { _, _ -> }) }
+        rule.waitForIdle()
+        val top = state.doc.layers.last()
+        // Maintenu sous le bas de la barre, le calque descend jusqu'au fond.
+        railDrag(top.name, 1200f)
+        rule.waitForIdle()
+        capture("barre-defilement")
+        assertEquals(top.id, state.doc.layers.first().id)
+        assertEquals(16, state.doc.layers.map { it.id }.toSet().size)
+    }
+
+    @Test
+    fun `a propos et licences`() {
+        show { HomeContent(emptyList(), false, actions()) }
+        rule.onNodeWithContentDescription("À propos").performClick()
+        rule.onNodeWithText("Licences").performClick()
+        rule.waitUntil(5000) { rule.onAllNodes(androidx.compose.ui.test.hasText("AndroidSVG", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+    }
 }
