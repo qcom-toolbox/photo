@@ -59,6 +59,9 @@ android {
         all {
             it.maxHeapSize = "2g"
             it.maxParallelForks = 2
+            // Produits par les tests ; déclarés pour être restaurés avec leur résultat mis en cache.
+            it.outputs.file(layout.buildDirectory.file("sample.psd"))
+            it.outputs.dir(layout.buildDirectory.dir("screens"))
             it.systemProperty("robolectric.graphicsMode", "NATIVE")
         }
     }
