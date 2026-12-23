@@ -5,7 +5,8 @@
 La clé `signing/calques.p12` est dans l'historique Git : une fois le dépôt public, tout le monde l'aura.
 La CI sait passer à une clé privée **sans désinstaller l'application**, grâce à la rotation de clé d'Android.
 
-1. *Settings → Secrets and variables → Actions → New repository secret*
+1. *Settings → Secrets and variables → Actions → Repository secrets → New repository secret*
+   (pas un secret d'environnement : le workflow ne le verrait pas)
 2. Nom : `SIGNING_KEY`. Valeur : le contenu du fichier `SIGNING_KEY.txt`.
 3. Conservez une copie de ce fichier en lieu sûr. Perdu, plus aucune mise à jour ne sera possible.
 4. Lancez un build, installez son APK sur vos appareils, puis rendez le dépôt public.
